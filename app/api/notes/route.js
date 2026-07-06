@@ -1,51 +1,61 @@
 import notes from "@/app/lib/store";
 import { NextResponse } from "next/server";
 
-export async function POST(request) {
-    let errors = [];
-    
-    const { title, content } = await request.json();
-    if (!title) {
-        errors.push("Title is required");
-    } else if (title.length < 3) {
-        errors.push("Title must be at least 3 characters long");
-    } else if (title.length > 100) {
-        errors.push("Title must not exceed 100 characters");
-    }
-
-    if (!content) {
-        errors.push("Content is required");
-    } else if (content.length < 10) {
-        errors.push("Content must be at least 10 characters long");
-    }
-    if (errors.length > 0) {
-        return NextResponse.json(
-            { 
-                success: false, 
-                errors: errors 
-            }, 
-            { status: 400 }
-        );
-    }
-    const note = { id: crypto.randomUUID(), title: title, content: content, createdAt: new Date().toISOString() };
-    notes.push(note);
-    return NextResponse.json(
-        { 
-            success: true,
-            message: "Note created successfully",
-            note: note 
-        }, 
-        { status: 201 }
-    );
+export async function GET() {
+  return NextResponse.json(
+    {
+      success: true,
+      notes: notes,
+    },
+    { status: 200 },
+  );
 }
 
-export async function GET(request) {
+export async function POST(request) {
+  try {
+    const { title, content } = await request.json();
+    let errors = [];
+
+    const trimmedTitle = title ? title.trim() : "";
+    if (!trimmedTitle) {
+      errors.push("Title must not be empty");
+    } else if (trimmedTitle.length < 3) {
+      errors.push("Title must be at least 3 characters long");
+    } else if (trimmedTitle.length > 100) {
+      errors.push("Title must not exceed 100 characters");
+    }
+
+    const trimmedContent = content ? content.trim() : "";
+    if (!trimmedContent) {
+      errors.push("Content must not be empty");
+    } else if (trimmedContent.length < 10) {
+      errors.push("Content must be at least 10 characters long");
+    }
+
+    if (errors.length > 0) {
+      return NextResponse.json(
+        { success: false, errors: errors },
+        { status: 400 },
+      );
+    }
+
+    const newNote = {
+      id: crypto.randomUUID(),
+      title: trimmedTitle,
+      content: trimmedContent,
+      createdAt: new Date().toISOString(),
+    };
+
+    notes.push(newNote);
+
     return NextResponse.json(
-        { 
-            success: true, 
-            notes: notes 
-        }, 
-        { status: 200 }
+      { success: true, message: "Note created successfully", note: newNote },
+      { status: 201 },
     );
-    
+  } catch (err) {
+    return NextResponse.json(
+      { success: false, errors: ["Invalid JSON payload received"] },
+      { status: 400 },
+    );
+  }
 }
